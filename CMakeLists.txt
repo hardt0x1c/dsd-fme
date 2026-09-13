@@ -106,6 +106,30 @@ endif ()
 include(git_revision)
 git_describe(GIT_TAG)
 
+#macOS: dependencies come from Homebrew (/opt/homebrew on Apple Silicon, /usr/local on Intel).
+#ncurses is keg-only there (macOS ships its own, non-wide ncurses), so point cmake at it explicitly.
+if(APPLE)
+    if(NOT HOMEBREW_PREFIX)
+        set(HOMEBREW_PREFIX "$ENV{HOMEBREW_PREFIX}")
+    endif()
+    if(NOT HOMEBREW_PREFIX)
+        execute_process(COMMAND brew --prefix
+                        OUTPUT_VARIABLE HOMEBREW_PREFIX
+                        OUTPUT_STRIP_TRAILING_WHITESPACE
+                        ERROR_QUIET)
+    endif()
+    if(NOT HOMEBREW_PREFIX)
+        if(EXISTS "/opt/homebrew/bin/brew")
+            set(HOMEBREW_PREFIX "/opt/homebrew")
+        else()
+            set(HOMEBREW_PREFIX "/usr/local")
+        endif()
+    endif()
+    message(STATUS "Homebrew prefix: ${HOMEBREW_PREFIX}")
+    list(APPEND CMAKE_PREFIX_PATH "${HOMEBREW_PREFIX}/opt/ncurses" "${HOMEBREW_PREFIX}")
+    set(ENV{PKG_CONFIG_PATH} "${HOMEBREW_PREFIX}/opt/ncurses/lib/pkgconfig:${HOMEBREW_PREFIX}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}")
+endif()
+
 find_package(LibSndFile REQUIRED)
 find_package(MBE REQUIRED)
 find_package(RTLSDR)
