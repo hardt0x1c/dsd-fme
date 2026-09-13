@@ -25,6 +25,30 @@ wget https://raw.githubusercontent.com/lwvmobile/dsd-fme/audio_work/download-and
 sh download-and-install-Arch.sh
 ```
 
+### macOS (Homebrew) -- Experimental:
+
+Requirements: macOS on Apple Silicon or Intel, Xcode Command Line Tools (`xcode-select --install`) and [Homebrew](https://brew.sh). Do not run the script as root; only the `make install` steps ask for sudo. The script installs the Homebrew formulae (cmake, pkgconf, git, libsndfile, ncurses, pulseaudio, fftw, socat, libusb, librtlsdr, codec2), builds and installs mbelib (ambe_tones branch), then builds and installs dsd-fme to /usr/local/bin.
+
+```
+curl -O https://raw.githubusercontent.com/lwvmobile/dsd-fme/audio_work/download-and-install-macos.sh
+bash download-and-install-macos.sh
+```
+
+Audio on macOS goes through PulseAudio only (there is no OSS /dev/dsp on macOS, and no native CoreAudio backend). Start the PulseAudio daemon before running dsd-fme, either once per session or as a background service:
+
+```
+pulseaudio --start
+#or
+brew services start pulseaudio
+```
+
+Known limitations / not yet verified:
+
+* Homebrew's ncurses is keg-only (macOS ships its own ncurses without the wide-character library dsd-fme needs). CMakeLists.txt asks `brew --prefix` for the Homebrew location and adds `<prefix>/opt/ncurses` to the search path, so `cmake ..` should find it without extra flags. If it does not, run `cmake -DHOMEBREW_PREFIX=$(brew --prefix) ..` or `export HOMEBREW_PREFIX=$(brew --prefix)` first.
+* RTL-SDR input (`-i rtl`) and codec2 are built in when the formulae are present, but dongle access on macOS has not been tested.
+* PulseAudio device routing (`-i pulse` / `-o pulse`, virtual sinks, `pactl`) is the same as on Linux, but there is no pavucontrol; use `pactl list sources short` / `pactl list sinks short` to find device names. Capture from the Mac's own input devices through PulseAudio's CoreAudio module has not been verified.
+* The build has not been verified on real hardware by the author of these notes; please report results (arch, macOS version, Xcode/clang version) in issue #344.
+
 ### Other:
 
 If you have dependencies already installed, please run this instead:
